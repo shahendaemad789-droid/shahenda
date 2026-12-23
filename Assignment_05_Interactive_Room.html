@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignment 05 | Interactive Interior Design</title>
+</head>
+<body>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#e9e5dc;font-family:Arial,sans-serif}
+  #toolbar{position:absolute;top:12px;left:12px;right:auto;max-width:calc(100% - 48px);z-index:5;padding:10px 12px;background:#263d35ed;color:white;border-radius:10px;box-shadow:0 2px 10px #0002}
+  #toolbar strong{display:block;font-size:15px;margin-bottom:7px;letter-spacing:.03em}
+  button{font:12px Arial;padding:7px 10px;margin:2px;border:0;border-radius:5px;background:#f2e8d7;color:#203b36;cursor:pointer}
+  button:hover{background:#c4dbcd}
+  button[aria-pressed="true"]{background:#91A48C;color:#132A23;font-weight:bold;outline:2px solid #fff9}
+  #xr-status{display:block;color:#F1DFBE;font-size:11px;padding-top:5px;max-width:600px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+   #message{font-size:11px;display:block;margin-top:4px;color:#e9dfcd} #room{width:100%;height:100%;position:absolute;inset:0}
+  #vr-tools{display:none} @media(max-width:500px){button{padding:5px 6px;font-size:10px}#toolbar{padding:7px}}
+</style>
+<div id="toolbar">
+  <strong>INTERACTIVE LIVING ROOM  /  ASSIGNMENT 05</strong>
+  <div id="design-tools">
+    <button data-choice="A" aria-pressed="true">A · Warm Organic</button>
+    <button data-choice="B" aria-pressed="false">B · Urban Contemporary</button>
+    <button id="stereo-on">Stereo preview</button>
+    <button id="check-vr">Check VR</button>
+    <button id="enter-vr" disabled>Enter VR</button>
+  </div>
+  <div id="vr-tools"><button id="motion">Enable motion</button><button id="recenter">Recenter</button><button id="stereo-off">Exit stereo</button></div>
+  <span id="message" role="status">Design A: Warm Organic</span>
+  <span id="xr-status" role="status">WebXR check pending…</span>
+</div>
+<template id="room-model">
+<a-scene id="room" embedded vr-mode-ui="enabled: false" background="color:#E7E1D7" renderer="antialias:true; colorManagement:true; highRefreshRate:true" shadow="type:pcfsoft">
+  <!-- Floor and three walls: 5.6 m wide, 6 m deep, 3 m high. -->
+  <a-box id="floor" position="0 -0.055 -1" width="5.6" height="0.1" depth="6" color="#B79970" finish="kind:oak" shadow="receive:true"></a-box>
+  <a-box position="0 1.5 -4" width="5.6" height="3" depth="0.1" color="#91A48C" id="back-wall" finish="kind:plaster" shadow="receive:true"></a-box>
+  <a-box class="side-wall" position="-2.8 1.5 -1" width="0.1" height="3" depth="6" color="#F1E9DB" finish="kind:plaster" shadow="receive:true"></a-box>
+  <a-box class="side-wall" position="2.8 1.5 -1" width="0.1" height="3" depth="6" color="#EEE5D7" finish="kind:plaster" shadow="receive:true"></a-box>
+  <a-box position="0 .07 -3.93" width="5.5" height="0.14" depth="0.035" color="#D8CCBA" ></a-box>
+  <a-box position="-2.73 .07 -1" width="0.035" height="0.14" depth="5.9" color="#D8CCBA" ></a-box>
+  <a-box position="2.73 .07 -1" width="0.035" height="0.14" depth="5.9" color="#D8CCBA" ></a-box>
+  <a-box id="rug" position="0.05 .008 -1.95" width="3.7" height="0.028" depth="3.2" color="#C9BCA3" rounded="radius:.012" finish="kind:rug" shadow="receive:true"></a-box>
+  <a-box position="-1.52 1.84 -3.92" width="1.72" height="1.83" depth="0.045" color="#9E7D59" finish="kind:wood"></a-box>
+  <a-box position="-1.52 1.84 -3.887" width="1.58" height="1.69" depth="0.018" color="#C0D3D0" finish="kind:window"></a-box>
+  <a-box position="-2.33 1.84 -3.86" width="0.055" height="1.74" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-0.71 1.84 -3.86" width="0.055" height="1.74" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-1.52 1.84 -3.86" width="0.055" height="1.74" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-1.52 1.0 -3.85" width="1.66" height="0.055" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-1.52 1.84 -3.85" width="1.66" height="0.055" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-1.52 2.68 -3.85" width="1.66" height="0.055" depth="0.08" color="#B59872" finish="kind:wood"></a-box>
+  <a-box position="-1.52 .97 -3.8" width="1.85" height="0.075" depth="0.22" color="#B2926C" finish="kind:wood"></a-box>
+  <a-box class="curtain" position="-2.616 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-2.548 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-2.480 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-2.412 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-2.344 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-0.696 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-0.628 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-0.560 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-0.492 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box class="curtain" position="-0.424 1.49 -3.78" width="0.096" height="2.65" depth="0.15" color="#F3E9D7" rounded="radius:.038" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  <a-box position="-1.52 2.86 -3.76" width="2.24" height="0.045" depth="0.04" color="#5F584E" ></a-box>
+  <a-box position="0.43 2.13 -3.91" width="0.74" height="0.98" depth="0.055" color="#6E533B" finish="kind:wood"></a-box>
+  <a-box position="0.43 2.13 -3.866" width="0.675" height="0.915" depth="0.015" color="#F2E4CC" finish="kind:art1"></a-box>
+  <a-box position="1.36 2.13 -3.91" width="0.74" height="0.98" depth="0.055" color="#6E533B" finish="kind:wood"></a-box>
+  <a-box position="1.36 2.13 -3.866" width="0.675" height="0.915" depth="0.015" color="#F2E4CC" finish="kind:art2"></a-box>
+  <a-box class="slat" position="2.725 1.5 -3.650" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -3.505" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -3.360" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -3.215" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -3.070" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.925" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.780" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.635" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.490" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.345" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.200" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="slat" position="2.725 1.5 -2.055" width="0.045" height="2.9" depth="0.065" color="#BA9B73" finish="kind:wood" shadow="receive:true"></a-box>
+  <a-box class="table-finish" position="-1.47 .54 -2.10" width="0.65" height="0.085" depth="0.65" color="#73513C" rounded="radius:.04" finish="kind:wood" shadow="cast:true;receive:true"></a-box>
+  <a-box position="-1.7 .28 -2.32" width="0.045" height="0.49" depth="0.045" color="#675141" rounded="radius:.016" shadow="cast:true"></a-box>
+  <a-box position="-1.24 .28 -2.32" width="0.045" height="0.49" depth="0.045" color="#675141" rounded="radius:.016" shadow="cast:true"></a-box>
+  <a-box position="-1.7 .28 -1.88" width="0.045" height="0.49" depth="0.045" color="#675141" rounded="radius:.016" shadow="cast:true"></a-box>
+  <a-box position="-1.24 .28 -1.88" width="0.045" height="0.49" depth="0.045" color="#675141" rounded="radius:.016" shadow="cast:true"></a-box>
+  <a-box position="-1.47 .609 -2.10" width="0.31" height="0.044" depth="0.23" color="#E7D5B6" rounded="radius:.006"></a-box>
+  <a-box position="-1.45 .65 -2.12" width="0.27" height="0.037" depth="0.19" color="#657F72" rounded="radius:.006"></a-box>
+  <a-box class="table-finish" position="1.18 .80 -3.57" width="1.55" height="0.12" depth="0.42" color="#9E7958" finish="kind:wood" rounded="radius:.025" shadow="cast:true;receive:true"></a-box>
+  <a-box class="table-finish" position="1.18 .61 -3.57" width="1.48" height="0.28" depth="0.38" color="#967252" finish="kind:wood" rounded="radius:.012" shadow="cast:true;receive:true"></a-box>
+  <a-box position="0.51 .235 -3.72" width="0.065" height="0.47" depth="0.065" color="#6B5441" rounded="radius:.01"></a-box>
+  <a-box position="0.51 .235 -3.43" width="0.065" height="0.47" depth="0.065" color="#6B5441" rounded="radius:.01"></a-box>
+  <a-box position="1.85 .235 -3.72" width="0.065" height="0.47" depth="0.065" color="#6B5441" rounded="radius:.01"></a-box>
+  <a-box position="1.85 .235 -3.43" width="0.065" height="0.47" depth="0.065" color="#6B5441" rounded="radius:.01"></a-box>
+  <a-box position=".79 .61 -3.35" width="0.45" height="0.028" depth="0.025" color="#D8BC86" ></a-box>
+  <a-box position="1.57 .61 -3.35" width="0.45" height="0.028" depth="0.025" color="#D8BC86" ></a-box>
+  <a-box position=".73 .9 -3.59" width="0.32" height="0.07" depth="0.24" color="#E6D5BD" ></a-box>
+  <a-box position=".77 .96 -3.60" width="0.29" height="0.05" depth="0.21" color="#B28B77" ></a-box>
+  <!-- Upholstery, cushions, arms, and four timber feet are one entity. -->
+  <a-entity id="chair" position="1 0 -2">
+  <a-box position="0 .39 0" width="0.99" height="0.22" depth="0.88" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.085"></a-box>
+  <a-box position="0 .59 .045" width="0.82" height="0.21" depth="0.72" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.09"></a-box>
+  <a-box position="0 1.03 -.325" width="0.98" height="0.8" depth="0.25" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.11"></a-box>
+  <a-box position="0 .95 -.224" width="0.78" height="0.58" depth="0.21" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.09"></a-box>
+  <a-box position="-.43 .70 -.005" width="0.25" height="0.46" depth="0.86" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.11"></a-box>
+  <a-box position=".43 .70 -.005" width="0.25" height="0.46" depth="0.86" color="#376D70" class="upholstery" finish="kind:fabric" shadow="cast:true;receive:true" rounded="radius:0.11"></a-box>
+  <a-box position="-0.35 .16 -0.3" width="0.075" height="0.32" depth="0.075" color="#61452E" finish="kind:wood" rounded="radius:.018" shadow="cast:true"></a-box>
+  <a-box position="-0.35 .16 0.3" width="0.075" height="0.32" depth="0.075" color="#61452E" finish="kind:wood" rounded="radius:.018" shadow="cast:true"></a-box>
+  <a-box position="0.35 .16 -0.3" width="0.075" height="0.32" depth="0.075" color="#61452E" finish="kind:wood" rounded="radius:.018" shadow="cast:true"></a-box>
+  <a-box position="0.35 .16 0.3" width="0.075" height="0.32" depth="0.075" color="#61452E" finish="kind:wood" rounded="radius:.018" shadow="cast:true"></a-box>
+  <a-box id="accent-cushion" position="0 .79 -.065" width="0.44" height="0.25" depth="0.14" color="#E0C6A8" rounded="radius:.068" finish="kind:linen" shadow="cast:true;receive:true"></a-box>
+  </a-entity>
+  <a-box position="-2.2 .03 -2.75" width="0.43" height="0.05" depth="0.43" color="#80715B" enhance="kind:lamp-base" shadow="cast:true"></a-box>
+  <a-box position="-2.2 .94 -2.75" width="0.037" height="1.8" depth="0.037" color="#AA8552" enhance="kind:lamp-stem"></a-box>
+  <a-box position="-2.2 1.85 -2.75" width="0.51" height="0.39" depth="0.51" color="#ECE0C7" enhance="kind:lamp-shade"></a-box>
+  <a-box position="2.16 .25 -2.65" width="0.39" height="0.48" depth="0.39" color="#C4A18C" enhance="kind:pot" shadow="cast:true"></a-box>
+  <a-box position="2.16 .90 -2.65" width="0.05" height="0.95" depth="0.05" color="#59472E" enhance="kind:plant"></a-box>
+  <a-box position="1.60 .99 -3.57" width="0.17" height="0.29" depth="0.17" color="#DAD2C2" enhance="kind:vase"></a-box>
+  <!-- Eye-level camera; identical viewpoint for each comparison. -->
+  <a-entity id="ambient-light" light="type:hemisphere; intensity:1.28; color:#fff6e7; groundColor:#7e7668"></a-entity>
+  <a-entity id="daylight" light="type:directional; intensity:1.25; color:#FFE9C9; castShadow:true; shadowMapWidth:2048; shadowMapHeight:2048; shadowCameraLeft:-5; shadowCameraRight:5; shadowCameraTop:5; shadowCameraBottom:-5; shadowBias:-0.00015" position="-2.8 5 1.8"></a-entity>
+  <a-entity light="type:directional; intensity:.5; color:#E3E8F1" position="3 3 3"></a-entity>
+  <a-entity id="lamp-light" light="type:point; intensity:.35; color:#FFD9A0; distance:4; decay:2" position="-2.2 1.75 -2.75"></a-entity>
+  <a-entity id="view" position="0 1.6 1.4" camera="fov:58" look-controls="magicWindowTrackingEnabled:false" wasd-controls="acceleration:12"></a-entity>
+</a-scene>
+</template>
+<script>
+
+// Custom geometry and procedural material finishes, built entirely in code.
+function registerFinishes(){
+ const T=AFRAME.THREE;
+ let seed=27;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const texCache={};
+ function makeCanvas(w,h,draw){
+   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
+ }
+ function texture(kind){
+  if(texCache[kind])return texCache[kind];
+  let t;
+  if(kind==='oak'||kind==='wood'){
+   t=makeCanvas(1024,1024,(g,w,h)=>{
+    const n=kind==='oak'?8:5;
+    for(let i=0;i<n;i++){
+     let x=i*w/n,b=rand()*28-14;g.fillStyle=`rgb(${192+b},${159+b},${116+b})`;g.fillRect(x,0,w/n,h);
+     for(let k=0;k<190;k++){let xx=x+rand()*w/n;g.strokeStyle=rand()<.52?`rgba(83,48,20,${rand()*.17})`:`rgba(255,234,189,${rand()*.18})`;g.lineWidth=.3+rand()*1.3;g.beginPath();g.moveTo(xx,0);for(let y=0;y<=h;y+=40)g.lineTo(xx+Math.sin(y*.013+k)*2+Math.sin(y*.003+k)*3,y);g.stroke();}
+     if(kind==='oak'){g.fillStyle='rgba(70,49,27,.35)';g.fillRect(x,0,2,h);let split=(i%3)*h/3+100;g.fillRect(x,split,w/n,2);}
+    }
+   }); t.wrapS=t.wrapT=T.RepeatWrapping;
+   if(kind==='oak'){t.repeat.set(2,2);let real=new T.TextureLoader().load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg',r=>{r.colorSpace=T.SRGBColorSpace;r.wrapS=r.wrapT=T.RepeatWrapping;r.repeat.set(2.2,2.4);r.anisotropy=8;t.image=r.image;t.repeat.copy(r.repeat);t.needsUpdate=true;},undefined,()=>{});}
+  }else if(kind==='fabric'||kind==='linen'||kind==='plaster'||kind==='rug'){
+   t=makeCanvas(512,512,(g,w,h)=>{
+    const image=g.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     let i=(y*w+x)*4;let d=kind==='plaster'?240+rand()*15:kind==='rug'?195+rand()*45:216+rand()*39;
+     if(kind!=='plaster') d-=((x%3===0||y%4===0)?14:0); 
+     image.data[i]=image.data[i+1]=image.data[i+2]=d;image.data[i+3]=255;
+    }g.putImageData(image,0,0);
+    if(kind==='rug'){g.strokeStyle='rgba(101,83,62,.25)';g.lineWidth=3;g.strokeRect(16,16,w-32,h-32);g.lineWidth=1;g.strokeRect(24,24,w-48,h-48);g.strokeRect(30,30,w-60,h-60);}
+   });
+   if(kind!=='rug'){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(kind==='plaster'?2:2.5,kind==='plaster'?2:2.5);}
+  }else if(kind==='window'){
+   t=makeCanvas(512,512,(g,w,h)=>{
+    let a=g.createLinearGradient(0,0,0,h);a.addColorStop(0,'#d6e6e9');a.addColorStop(.67,'#f0f0df');a.addColorStop(1,'#bfc9b5');g.fillStyle=a;g.fillRect(0,0,w,h);
+    for(let i=0;i<40;i++){let x=rand()*w,y=290+rand()*140,r=15+rand()*55;g.fillStyle=i%2?'#aab9a2':'#c0cbbb';g.globalAlpha=.25;g.beginPath();g.ellipse(x,y,r,r*.55,0,0,7);g.fill();}g.globalAlpha=1;
+    g.fillStyle='#f3f1e5';g.fillRect(0,440,w,72);g.fillStyle='#f9f6e8';g.fillRect(0,447,w,9);
+   });
+  }else if(kind.startsWith('art')){
+   t=makeCanvas(450,620,(g,w,h)=>{
+    g.fillStyle='#efe3cd';g.fillRect(0,0,w,h);
+    let cols=kind==='art1'?['#95745c','#b8a58b','#52675c']:['#aa8872','#d3b18e','#6f7f6c'];
+    g.fillStyle=cols[0];g.beginPath();g.ellipse(w*.53,h*.37,112,165,.3,0,7);g.fill();
+    g.fillStyle=cols[1];g.beginPath();g.moveTo(88,500);g.quadraticCurveTo(105,190,280,222);g.quadraticCurveTo(410,315,345,500);g.closePath();g.fill();
+    g.fillStyle=cols[2];g.beginPath();g.ellipse(180,408,86,112,-.4,0,7);g.fill();
+    g.strokeStyle='#625644';g.lineWidth=2;g.beginPath();g.moveTo(70,480);g.bezierCurveTo(205,365,160,120,343,110);g.stroke();
+   });
+  }
+  texCache[kind]=t;return t;
+ }
+ AFRAME.registerComponent('finish',{schema:{kind:{type:'string',default:'plaster'}},init(){
+   const apply=()=>{const mesh=this.el.getObject3D('mesh');if(!mesh)return;let kind=this.data.kind, map=texture(kind);if(!map)return;
+      mesh.material.map=map;mesh.material.roughness=kind==='oak'||kind==='wood'?.78:.95;mesh.material.metalness=0;mesh.material.needsUpdate=true;
+      if(kind==='fabric'||kind==='linen'){mesh.material.bumpMap=map;mesh.material.bumpScale=.012;}
+      if(kind==='window'){mesh.material.emissive=new T.Color('#c7d9c9');mesh.material.emissiveIntensity=.35;}
+   };this.el.addEventListener('object3dset',apply);this.el.addEventListener('componentchanged',e=>{if(e.detail.name==='material')apply();});this.applyFinish=apply;apply();
+ }});
+ AFRAME.registerComponent('rounded',{schema:{radius:{type:'number',default:.05}},init(){
+  const apply=()=>{const mesh=this.el.getObject3D('mesh');if(!mesh||mesh.userData.rounded)return;
+   const d=this.el.getAttribute('geometry');if(!d)return;const w=d.width,h=d.height,dep=d.depth,r=Math.min(this.data.radius,w/2,h/2,dep/2);
+   const g=new T.BoxGeometry(w,h,dep,12,12,12);const a=g.attributes.position;const core=new T.Vector3(),v=new T.Vector3(),n=new T.Vector3();const lim=[w/2-r,h/2-r,dep/2-r];
+   for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);core.set(T.MathUtils.clamp(v.x,-lim[0],lim[0]),T.MathUtils.clamp(v.y,-lim[1],lim[1]),T.MathUtils.clamp(v.z,-lim[2],lim[2]));n.copy(v).sub(core).normalize().multiplyScalar(r).add(core);a.setXYZ(i,n.x,n.y,n.z);}
+   g.computeVertexNormals();mesh.geometry=g;mesh.userData.rounded=true;
+  };this.el.addEventListener('object3dset',apply);apply();
+ }});
+ AFRAME.registerComponent('enhance',{schema:{kind:{type:'string',default:'pot'}},init(){
+ const apply=()=>{let mesh=this.el.getObject3D('mesh');if(!mesh||mesh.userData.enhanced)return;let kind=this.data.kind;
+  if(kind==='plant'){
+   mesh.visible=false;let group=new T.Group();
+   const stemMat=new T.MeshStandardMaterial({color:'#65533A',roughness:.9});
+   function stem(a,b,r){let delta=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r*.6,r,delta.length(),8),stemMat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());group.add(m);}
+   const bottom=new T.Vector3(0,-.48,0);
+   for(let i=0;i<22;i++){let a=i*2.399,ht=-.15+rand()*.95,rad=.18+rand()*.30;let end=new T.Vector3(Math.cos(a)*rad,ht,Math.sin(a)*rad);stem(bottom,end,.012);
+   let leaf=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({color:['#486245','#71845A','#536E48','#85915E'][i%4],roughness:.72}));leaf.scale.set(.095,.019,.20);leaf.position.copy(end);leaf.rotation.set(.3+rand()*.9,a,rand()*.4);leaf.castShadow=true;group.add(leaf);}
+   this.el.object3D.add(group);
+  }else{
+   let geo;
+   if(kind==='pot')geo=new T.CylinderGeometry(.21,.15,.48,40);
+   if(kind==='lamp-base')geo=new T.CylinderGeometry(.215,.215,.045,40);
+   if(kind==='lamp-stem')geo=new T.CylinderGeometry(.018,.018,1.8,24);
+   if(kind==='lamp-shade'){geo=new T.CylinderGeometry(.165,.255,.39,48,1,true);mesh.material.side=T.DoubleSide;mesh.material.emissive=new T.Color('#d8ac72');mesh.material.emissiveIntensity=.15;}
+   if(kind==='vase'){let pts=[[0,-.14],[.07,-.14],[.095,-.09],[.08,.035],[.045,.10],[.046,.15]].map(p=>new T.Vector2(...p));geo=new T.LatheGeometry(pts,40);}
+   if(geo){mesh.geometry=geo;mesh.castShadow=true;mesh.receiveShadow=true;}
+  }mesh.userData.enhanced=true;
+ };this.el.addEventListener('object3dset',apply);apply();
+ }});
+}
+
+function softwareRoom(root, onUpdate){
+  const canvas=document.createElement('canvas');canvas.id='room';canvas.style.cssText='width:100%;height:100%;position:absolute;inset:0;touch-action:none';document.body.append(canvas);
+  const ctx=canvas.getContext('2d'), cam={x:0,y:1.6,z:1.4,yaw:0,pitch:0};
+  let split=false, drag=null, lastMotion=null, motionRef=null;
+  const readPos=e=>e.getAttribute('position').trim().split(/\s+/).map(Number);
+  const get=e=>parseFloat(e)||0;
+  const corners=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const sides=[{v:[0,3,2,1],n:[0,0,-1],s:.83},{v:[4,5,6,7],n:[0,0,1],s:1},{v:[0,4,7,3],n:[-1,0,0],s:.86},{v:[1,2,6,5],n:[1,0,0],s:.92},{v:[3,7,6,2],n:[0,1,0],s:1.10},{v:[0,1,5,4],n:[0,-1,0],s:.70}];
+  function tint(hex,s){let h=hex.replace('#','');return 'rgb('+[0,2,4].map(i=>Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*s))).join(',')+')';}
+  function transform(p,eye){let dx=p[0]-cam.x-eye*Math.cos(cam.yaw),dy=p[1]-cam.y,dz=p[2]-cam.z+eye*Math.sin(cam.yaw);let a=Math.cos(cam.yaw),b=Math.sin(cam.yaw),c=Math.cos(cam.pitch),d=Math.sin(cam.pitch),x=a*dx-b*dz,z=b*dx+a*dz;return [x,c*dy-d*z,-(d*dy+c*z)];}
+  function clipNear(points){let out=[];for(let i=0;i<points.length;i++){let a=points[i],b=points[(i+1)%points.length],ia=a[2]>.07,ib=b[2]>.07;if(ia)out.push(a);if(ia!==ib){let t=(.07-a[2])/(b[2]-a[2]);out.push(a.map((v,j)=>v+t*(b[j]-v)));}}return out;}
+  function renderView(x0,w,h,eye){
+    ctx.save();ctx.beginPath();ctx.rect(x0,0,w,h);ctx.clip();ctx.fillStyle='#E5E4DE';ctx.fillRect(x0,0,w,h);
+    const f=h/2/Math.tan(58*Math.PI/360);const project=p=>[x0+w/2+f*p[0]/p[2],h/2-f*p[1]/p[2]];
+    let renderPolys=[];let cp=readPos(root.querySelector('#chair'));
+    root.querySelectorAll('a-box').forEach((box,i)=>{
+      let p=readPos(box),isChair=!!box.closest('#chair');if(isChair)p=p.map((v,i)=>v+cp[i]);
+      let sz=['width','height','depth'].map(k=>get(box.getAttribute(k))/2),verts=corners.map(v=>v.map((a,i)=>a*sz[i]+p[i]));
+      for(const face of sides){const fc=face.v.map(v=>verts[v]);const mid=fc[0].map((_,i)=>fc.reduce((a,v)=>a+v[i],0)/4);let dot=(cam.x+eye-mid[0])*face.n[0]+(cam.y-mid[1])*face.n[1]+(cam.z-mid[2])*face.n[2];if(dot<=0)continue;
+        let pts=clipNear(fc.map(v=>transform(v,eye)));if(pts.length<3)continue;renderPolys.push({pts,depth:pts.reduce((a,v)=>a+v[2],0)/pts.length,color:tint(box.getAttribute('color'),face.s),layer:i<4?0:i===7?1:2});}
+    });
+    // Simplified plant foliage for browsers without GPU rendering.
+    for(let i=0;i<20;i++){
+      const a=i*2.399, r=.19+(i%4)*.07, y=.77+(i%7)*.14;
+      const x=2.16+Math.cos(a)*r, z=-2.65+Math.sin(a)*r;
+      const pts=[[x-.12,y,z],[x-.05,y+.09,z-.035],[x+.13,y+.035,z+.015],[x+.04,y-.065,z+.04]].map(v=>transform(v,eye));
+      if(pts.every(p=>p[2]>.07))renderPolys.push({pts,depth:pts.reduce((a,v)=>a+v[2],0)/pts.length,color:['#59744d','#789068','#496845'][i%3],layer:2});
+    }
+    // The shadow is projected from the chair footprint, not a decorative image.
+    const shadowPts=[[cp[0]-.42,.004,cp[2]-.42],[cp[0]+.48,.004,cp[2]-.42],[cp[0]+.95,.004,cp[2]-.82],[cp[0]+.1,.004,cp[2]-.82]].map(v=>transform(v,eye));
+    let shadow=clipNear(shadowPts);if(shadow.length>2)renderPolys.push({pts:shadow,depth:0,color:'rgba(52,44,32,.19)',layer:1});
+    renderPolys.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
+    for(const poly of renderPolys){let pts=poly.pts.map(project);ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=poly.color;ctx.fill();ctx.strokeStyle=poly.color;ctx.lineWidth=.7;ctx.stroke();}
+    ctx.restore();
+  }
+  function redraw(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;let d=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){canvas.width=Math.floor(w*d);canvas.height=Math.floor(h*d);}ctx.setTransform(d,0,0,d,0,0);if(split){renderView(0,w/2,h,-.032);renderView(w/2,w/2,h,.032);ctx.fillStyle='#203b36';ctx.fillRect(w/2-1,0,2,h);}else renderView(0,w,h,0);}
+  new ResizeObserver(redraw).observe(canvas);redraw();
+  canvas.addEventListener('pointerdown',e=>{if(split)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw+=(e.clientX-drag[0])*.004;cam.pitch=Math.max(-1.15,Math.min(1.15,cam.pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];redraw();});
+  canvas.addEventListener('pointerup',()=>drag=null);
+  window.addEventListener('keydown',e=>{if(split||!['w','a','s','d'].includes(e.key.toLowerCase()))return;let k=e.key.toLowerCase(),forward=k==='w'?1:k==='s'?-1:0,side=k==='d'?1:k==='a'?-1:0;cam.x+=.12*(Math.sin(cam.yaw)*forward+Math.cos(cam.yaw)*side);cam.z+=.12*(-Math.cos(cam.yaw)*forward+Math.sin(cam.yaw)*side);cam.x=Math.max(-2.55,Math.min(2.55,cam.x));cam.z=Math.max(-3.75,Math.min(1.8,cam.z));redraw();});
+  const design=document.querySelector('#design-tools'),vr=document.querySelector('#vr-tools');
+  const setMode=active=>{split=active;design.style.display=active?'none':'block';vr.style.display=active?'block':'none';onUpdate(active?'Stereo preview — software 3D':'Normal view — software 3D');redraw();};
+  function sense(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;lastMotion=[e.alpha,e.beta,e.gamma];if(!motionRef)motionRef=lastMotion.slice();cam.yaw=(lastMotion[0]-motionRef[0])*Math.PI/180;cam.pitch=Math.max(-1.15,Math.min(1.15,(lastMotion[1]-motionRef[1])*Math.PI/180));redraw();}
+  document.querySelector('#stereo-on').onclick=()=>setMode(true);
+  document.querySelector('#motion').onclick=async()=>{if(!window.isSecureContext||!window.DeviceOrientationEvent){onUpdate('Motion sensors unavailable');return;}try{if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){onUpdate('Motion permission denied');return;}}catch(e){onUpdate('Motion permission unavailable');return;}motionRef=null;window.addEventListener('deviceorientation',sense);onUpdate('Waiting for motion data');};
+  document.querySelector('#recenter').onclick=()=>{if(lastMotion){motionRef=lastMotion.slice();cam.yaw=cam.pitch=0;redraw();onUpdate('Recentered');}else onUpdate('No phone sensor data');};
+  document.querySelector('#stereo-off').onclick=()=>{window.removeEventListener('deviceorientation',sense);setMode(false);};
+  return redraw;
+}
+
+  const template=document.querySelector('#room-model');
+  const message=document.querySelector('#message');
+  const test=document.createElement('canvas');
+  let useWebGL=false;try{useWebGL=!!(test.getContext('webgl2')||test.getContext('webgl'));}catch(e){}
+  if(useWebGL && window.AFRAME)registerFinishes(); else useWebGL=false;
+  if(useWebGL)document.body.append(template.content.cloneNode(true));
+  const root=useWebGL?document:template.content;
+  const chair=root.querySelector('#chair'),wall=root.querySelector('#back-wall');
+  const scene=root.querySelector('a-scene'),cameraRig=root.querySelector('#view');
+  let redraw=()=>{};
+  // Two coordinated alternatives. All room dimensions and object positions stay fixed.
+  const designs = {
+    A: {name:'Warm Organic', wall:'#D9C6AB', side:'#F1E8D9', upholstery:'#6D7859', cushion:'#EBD8B5',
+        floor:'#BA986B', rug:'#CBBEA2', curtain:'#F1DFBE', slat:'#C5A477', table:'#9C7550',
+        ambient:'#FFF6E8', sun:'#FFE5C5', sunIntensity:1.1, lamp:'#FFD9A0', lampIntensity:0.38},
+    B: {name:'Urban Contemporary', wall:'#4E626E', side:'#DDE2E2', upholstery:'#C58A45', cushion:'#E0D6C7',
+        floor:'#9F8C7B', rug:'#A9B2B6', curtain:'#CFD8DD', slat:'#806A58', table:'#685A50',
+        ambient:'#E8F2FF', sun:'#D7E9FF', sunIntensity:1.12, lamp:'#F2DAA6', lampIntensity:0.24}
+  };
+  function setColor(selector, value) {
+    root.querySelectorAll(selector).forEach(el => {el.setAttribute('color',value);if(useWebGL)requestAnimationFrame(()=>el.components?.finish?.applyFinish?.());});
+  }
+  function applyDesign(key) {
+    const d=designs[key];
+    Object.entries({'#back-wall':d.wall,'.side-wall':d.side,'.upholstery':d.upholstery,
+      '#accent-cushion':d.cushion,'#floor':d.floor,'#rug':d.rug,'.curtain':d.curtain,
+      '.slat':d.slat,'.table-finish':d.table}).forEach(([selector,color])=>setColor(selector,color));
+    if(useWebGL){
+      root.querySelector('#ambient-light').setAttribute('light','color',d.ambient);
+      root.querySelector('#daylight').setAttribute('light','color',d.sun);
+      root.querySelector('#daylight').setAttribute('light','intensity',d.sunIntensity);
+      root.querySelector('#lamp-light').setAttribute('light','color',d.lamp);
+      root.querySelector('#lamp-light').setAttribute('light','intensity',d.lampIntensity);
+    }
+    document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===key)));
+    message.textContent='Design '+key+': '+d.name+(useWebGL?'':' — simplified 3D (WebGL unavailable)');
+    redraw();
+  }
+  document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>applyDesign(b.dataset.choice)));
+  const vrStatus=document.querySelector('#xr-status'), enter=document.querySelector('#enter-vr');
+  async function checkVR(){
+    enter.disabled=true;
+    if(!window.isSecureContext){vrStatus.textContent='VR unavailable: HTTPS is required.';return;}
+    if(!navigator.xr){vrStatus.textContent='VR unavailable: WebXR API is absent (navigator.xr undefined).';return;}
+    try{
+      const supported=await navigator.xr.isSessionSupported('immersive-vr');
+      if(!supported){vrStatus.textContent='VR unavailable: immersive-vr isSessionSupported = false.';return;}
+      if(!useWebGL){vrStatus.textContent='VR unavailable: device reports VR support but WebGL is unavailable.';return;}
+      vrStatus.textContent='VR supported: immersive-vr isSessionSupported = true.';
+      enter.disabled=false;
+    }catch(e){vrStatus.textContent='VR check blocked: '+e.name;}
+  }
+  document.querySelector('#check-vr').onclick=checkVR;
+  enter.onclick=async()=>{
+    try{await scene.enterVR();}catch(e){vrStatus.textContent='Unable to enter VR: '+(e.message||e.name);}
+  };
+  if(useWebGL){
+    scene.addEventListener('enter-vr',()=>{vrStatus.textContent='Immersive VR session entered.';});
+    scene.addEventListener('exit-vr',checkVR);
+  }
+  if(navigator.xr)navigator.xr.addEventListener('devicechange',checkVR);
+  // Optional side-by-side stereo rendering; phone tracking is permission-dependent.
+  function setupStereo(){
+    const T=AFRAME.THREE, renderer=scene.renderer;
+    const eyes=new T.StereoCamera();eyes.eyeSep=0.064;eyes.aspect=0.5;
+    const draw=renderer.render.bind(renderer), size=new T.Vector2();
+    let stereo=false, savedRotation, reference=null, latest=null;
+    const correction=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2);
+    const axis=new T.Vector3(0,0,1), toRad=T.MathUtils.degToRad;
+    function track(e){
+      if(e.alpha==null||e.beta==null||e.gamma==null)return;
+      let screenAngle=screen.orientation?.angle ?? window.orientation ?? 0;
+      const rotation=new T.Euler(toRad(e.beta),toRad(e.alpha),-toRad(e.gamma),'YXZ');
+      latest=new T.Quaternion().setFromEuler(rotation).multiply(correction)
+        .multiply(new T.Quaternion().setFromAxisAngle(axis,-toRad(screenAngle)));
+      if(!reference) reference=latest.clone();
+      cameraRig.object3D.quaternion.copy(savedRotation).multiply(reference.clone().invert().multiply(latest));
+      message.textContent='Motion tracking active (rotation only)';
+    }
+    renderer.render=function(world,camera){
+      if(!stereo||camera!==scene.camera)return draw(world,camera);
+      camera.updateMatrixWorld(true);eyes.update(camera);renderer.getSize(size);
+      const left=Math.floor(size.x/2),h=size.y;
+      renderer.setScissorTest(true);
+      renderer.setViewport(0,0,left,h);renderer.setScissor(0,0,left,h);draw(world,eyes.cameraL);
+      renderer.setViewport(left,0,size.x-left,h);renderer.setScissor(left,0,size.x-left,h);draw(world,eyes.cameraR);
+      renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,h);
+    };
+    const design=document.querySelector('#design-tools'),vr=document.querySelector('#vr-tools');
+    document.querySelector('#stereo-on').onclick=()=>{
+      savedRotation=cameraRig.object3D.quaternion.clone();stereo=true;
+      cameraRig.setAttribute('look-controls','enabled',false);cameraRig.setAttribute('wasd-controls','enabled',false);
+      design.style.display='none';vr.style.display='block';message.textContent='Stereo preview — two eye views';
+    };
+    document.querySelector('#motion').onclick=async()=>{
+      if(!window.isSecureContext||!window.DeviceOrientationEvent){message.textContent='Motion sensors unavailable';return;}
+      try{if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){message.textContent='Motion permission denied';return;}}
+      catch(e){message.textContent='Motion permission unavailable';return;}
+      latest=null;reference=null;window.addEventListener('deviceorientation',track);
+      message.textContent='Waiting for phone sensor data';
+    };
+    document.querySelector('#recenter').onclick=()=>{if(latest){reference=latest.clone();cameraRig.object3D.quaternion.copy(savedRotation);message.textContent='View recentered';}else message.textContent='No motion data yet';};
+    document.querySelector('#stereo-off').onclick=()=>{
+      stereo=false;window.removeEventListener('deviceorientation',track);cameraRig.object3D.quaternion.copy(savedRotation);
+      cameraRig.setAttribute('look-controls','enabled',true);cameraRig.setAttribute('wasd-controls','enabled',true);
+      design.style.display='block';vr.style.display='none';message.textContent='Normal view — mouse + WASD';
+    };
+  }
+  if(useWebGL){if(scene.hasLoaded)setupStereo();else scene.addEventListener('loaded',setupStereo,{once:true});}
+  else{redraw=softwareRoom(root,t=>message.textContent=t);}
+  if(useWebGL&&!scene.hasLoaded)scene.addEventListener('loaded',()=>applyDesign('A'),{once:true});
+  else applyDesign('A');
+  checkVR();
+</script>
+</body>
+</html>
